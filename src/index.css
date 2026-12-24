@@ -1,0 +1,140 @@
+@import "tailwindcss";
+
+/* ===== MathQuill Field Styling ===== */
+
+/* Remove default MathQuill borders */
+.math-field-container .mq-editable-field {
+  border: none !important;
+  box-shadow: none !important;
+  min-height: 80px;
+  padding: 8px !important;
+}
+
+.mq-editable-field.mq-focused {
+  box-shadow: none !important;
+  border: none !important;
+  outline: none !important;
+}
+
+/* Indigo cursor */
+.math-field-container .mq-editable-field .mq-cursor {
+  border-left: 2px solid #6366f1 !important;
+}
+
+/* Superscript and subscript sizing */
+.mq-superscript,
+.mq-subscript {
+  font-size: 70% !important;
+}
+
+/* ===== FIX: Radical index clipping ===== */
+
+/* The white container must scroll horizontally, while radical indices remain visible. */
+.math-field-white-box {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #818cf8 #eef2ff;
+}
+
+.math-field-white-box::-webkit-scrollbar {
+  height: 10px;
+}
+
+.math-field-white-box::-webkit-scrollbar-track {
+  background: #eef2ff;
+  border-radius: 0 0 13px 13px;
+}
+
+.math-field-white-box::-webkit-scrollbar-thumb {
+  background: #818cf8;
+  border: 2px solid #eef2ff;
+  border-radius: 999px;
+}
+
+.math-field-white-box::-webkit-scrollbar-thumb:hover {
+  background: #6366f1;
+}
+
+/* Give the root block enough room at the top for radical indices */
+.math-field-container .mq-root-block {
+  padding: 8px 4px 4px 4px;
+  overflow: visible !important;
+}
+
+/* Make nth-root index (the small number) fully visible */
+.math-field-container .mq-nthroot {
+  font-size: 0.6em !important;
+  padding: 0 2px !important;
+  vertical-align: top !important;
+  overflow: visible !important;
+}
+
+/* Ensure the sqrt wrapper doesn't clip */
+.math-field-container .mq-sqrt-prefix,
+.math-field-container .mq-sqrt-stem {
+  overflow: visible !important;
+}
+
+/* Make sure nothing inside the math field clips */
+.math-field-container,
+.math-field-container * {
+  overflow: visible !important;
+}
+
+.math-field-container {
+  width: max-content !important;
+  min-width: 100% !important;
+}
+
+.math-field-container .mq-editable-field {
+  width: max-content !important;
+  min-width: 100% !important;
+}
+
+/* Restore overflow hidden only on the editable field's textarea (needed for MathQuill internals) */
+.math-field-container .mq-editable-field textarea {
+  overflow: hidden !important;
+}
+
+/* ===== Selection highlight ===== */
+.math-field-container .mq-selection,
+.math-field-container .mq-selection .mq-root-block {
+  background: rgba(99, 102, 241, 0.2) !important;
+  border-color: rgba(99, 102, 241, 0.4) !important;
+}
+
+/* ===== Custom scrollbar hide ===== */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Smooth transitions */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Math field text color */
+.math-field-container {
+  color: #1a1a2e;
+}
+
+/* ===== Fade in animation ===== */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fadeIn {
+  animation: fadeIn 0.25s ease-out;
+}
