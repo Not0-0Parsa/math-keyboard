@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import jquery from "../node_modules/mathquill/node_modules/jquery/dist/jquery.js";
+import jquery from "jquery";
 import "../node_modules/mathquill/build/mathquill.css";
 import "./index.css";
 import { App } from "./App";
