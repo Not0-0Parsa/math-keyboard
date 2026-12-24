@@ -213,6 +213,7 @@ export function App() {
   const [latexOutput, setLatexOutput] = useState("");
   const [copied, setCopied] = useState(false);
   const [activeCategory, setActiveCategory] = useState(0);
+  const [isAndroid] = useState(() => /Android/i.test(navigator.userAgent));
   const [mqLoaded, setMqLoaded] = useState(false);
   const [mqError, setMqError] = useState(false);
   const [latexError, setLatexError] = useState<string | null>(null);
@@ -248,8 +249,8 @@ export function App() {
             mobileTextarea.enterKeyHint = "done";
             mobileTextarea.autocapitalize = "sentences";
             mobileTextarea.autocomplete = "off";
-            mobileTextarea.autocorrect = "on";
-            mobileTextarea.spellcheck = true;
+            mobileTextarea.autocorrect = false;
+            mobileTextarea.spellcheck = false;
             mobileTextarea.style.fontSize = "16px";
 
             let composing = false;
@@ -356,6 +357,12 @@ export function App() {
     mathFieldInstance.current.focus();
     setLatexOutput("");
     setLatexError(null);
+  }, []);
+
+  const handleMoveCursor = useCallback((direction: "Left" | "Right") => {
+    if (!mathFieldInstance.current) return;
+    mathFieldInstance.current.keystroke(direction);
+    mathFieldInstance.current.focus();
   }, []);
 
   const handleLatexChange = useCallback((value: string) => {
@@ -559,23 +566,6 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#0c0c18] via-[#141428] to-[#0f1a2e] flex flex-col items-center p-3 sm:p-6 md:p-8">
-      {/* Header */}
-      <div className="w-full max-w-3xl mb-5">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white text-xl font-bold shadow-lg shadow-indigo-500/25 shrink-0">
-            ∑
-          </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-indigo-400 via-blue-400 to-violet-400 bg-clip-text text-transparent">
-              Math Keyboard Pro
-            </h1>
-            <p className="text-slate-500 text-xs sm:text-sm">
-              Build mathematical expressions visually
-            </p>
-          </div>
-        </div>
-      </div>
-
       <div className="w-full max-w-3xl space-y-4">
         {/* Math Input Field */}
         <div className="relative group">
@@ -639,9 +629,9 @@ export function App() {
         </div>
 
         {/* LaTeX Output */}
-        <div className="bg-[#13132a]/80 backdrop-blur-sm rounded-xl border border-slate-700/40 p-3 sm:p-4 animate-fadeIn">
+        <div className="bg-[#13132a]/80 backdrop-blur-sm rounded-xl border border-slate-700/40 px-2 pt-0 pb-3 sm:pb-4 animate-fadeIn">
           <div className="mb-2">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
               LaTeX
             </span>
           </div>
@@ -649,14 +639,14 @@ export function App() {
             <textarea
               value={latexOutput}
               onChange={(event) => handleLatexChange(event.target.value)}
-              rows={3}
+              rows={isAndroid ? 2 : 3}
               autoComplete="off"
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
               data-1p-ignore
               placeholder="Enter or paste LaTeX here"
-              className={`min-w-0 flex-1 h-[100px] min-h-[100px] resize-y rounded-lg border bg-[#0d0d20] px-3 py-2 text-sm font-mono leading-relaxed text-emerald-400/90 outline-none transition-colors ${
+              className={`min-w-0 flex-1 h-[72px] sm:h-[100px] sm:min-h-[100px] resize-none sm:resize-y rounded-lg border bg-[#0d0d20] p-1 text-sm font-mono leading-relaxed text-emerald-400/90 outline-none transition-colors ${
                 latexError
                   ? "border-red-500/70 focus:border-red-400"
                   : "border-slate-700/50 focus:border-indigo-500/70"
@@ -704,27 +694,54 @@ export function App() {
         </div>
 
         {/* Category Tabs */}
-        <div className="flex w-full items-center justify-center gap-1.5 overflow-x-auto pb-1 scrollbar-hide -mx-1 px-1">
-          {categories.map((cat, i) => (
-            <button
-              key={cat.title}
-              onClick={() => setActiveCategory(i)}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all duration-200 ${
-                activeCategory === i
-                  ? "bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 shadow-md shadow-indigo-500/5"
-                  : "bg-[#16162e]/60 text-slate-500 border border-transparent hover:bg-[#1e1e38] hover:text-slate-400"
-              }`}
-            >
-              <span className="text-base sm:text-lg">{cat.icon}</span>
-              <span className="hidden sm:inline">{cat.title}</span>
-            </button>
-          ))}
+        <div className="flex w-full items-center gap-1.5">
+          <div className={`flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-1 scrollbar-hide ${isAndroid ? "justify-start" : "justify-center"}`}>
+            {categories.map((cat, i) => (
+              <button
+                key={cat.title}
+                onClick={() => setActiveCategory(i)}
+                className={`flex shrink-0 items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all duration-200 ${
+                  activeCategory === i
+                    ? "bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 shadow-md shadow-indigo-500/5"
+                    : "bg-[#16162e]/60 text-slate-500 border border-transparent hover:bg-[#1e1e38] hover:text-slate-400"
+                }`}
+              >
+                <span className="text-base sm:text-lg">{cat.icon}</span>
+                {!isAndroid && <span>{cat.title}</span>}
+              </button>
+            ))}
+          </div>
+
+          {isAndroid && (
+            <div className="flex shrink-0 items-center gap-1 pb-1">
+              <button
+                type="button"
+                aria-label="Move cursor left"
+                onClick={() => handleMoveCursor("Left")}
+                className="grid h-10 w-10 place-items-center rounded-xl border border-slate-700/40 bg-[#16162e]/80 text-slate-300 active:scale-95"
+              >
+                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 18l-6-6 6-6" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                aria-label="Move cursor right"
+                onClick={() => handleMoveCursor("Right")}
+                className="grid h-10 w-10 place-items-center rounded-xl border border-slate-700/40 bg-[#16162e]/80 text-slate-300 active:scale-95"
+              >
+                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 18l6-6-6-6" />
+                </svg>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Keyboard Buttons */}
         <div className="bg-[#12122a]/70 backdrop-blur-sm rounded-2xl border border-slate-800/50 p-3 sm:p-4">
           <div className="flex items-center gap-2 mb-3">
-            <span className="text-xl">{categories[activeCategory].icon}</span>
+            <span className="text-xl text-slate-400">{categories[activeCategory].icon}</span>
             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest">
               {categories[activeCategory].title}
             </h3>
