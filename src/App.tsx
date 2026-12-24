@@ -239,6 +239,52 @@ export function App() {
               },
             },
           });
+
+          // MathQuill uses an internal textarea to receive keyboard input.
+          // Make that native input target mobile-keyboard friendly.
+          const mobileTextarea = mathFieldRef.current.querySelector("textarea") as HTMLTextAreaElement | null;
+          if (mobileTextarea) {
+            mobileTextarea.inputMode = "text";
+            mobileTextarea.enterKeyHint = "done";
+            mobileTextarea.autocapitalize = "sentences";
+            mobileTextarea.autocomplete = "off";
+            mobileTextarea.autocorrect = "on";
+            mobileTextarea.spellcheck = true;
+            mobileTextarea.style.fontSize = "16px";
+
+            let composing = false;
+            let composingText = "";
+
+            mobileTextarea.addEventListener("compositionstart", () => {
+              composing = true;
+              composingText = "";
+            });
+
+            mobileTextarea.addEventListener("compositionend", () => {
+              composing = false;
+              const text = composingText || mobileTextarea.value;
+              composingText = "";
+              mobileTextarea.value = "";
+              if (text && mathFieldInstance.current) {
+                mathFieldInstance.current.typedText(text);
+              }
+            });
+
+            mobileTextarea.addEventListener("compositionupdate", (event: CompositionEvent) => {
+              composingText = event.data || "";
+            });
+
+            mobileTextarea.addEventListener("input", (event) => {
+              if (composing || (event as InputEvent).isComposing) return;
+
+              const text = mobileTextarea.value;
+              mobileTextarea.value = "";
+              if (text && mathFieldInstance.current) {
+                mathFieldInstance.current.typedText(text);
+              }
+            }, true);
+          }
+
           setMqLoaded(true);
           // Auto-focus the math field so user can type immediately
           setTimeout(() => {
@@ -552,6 +598,11 @@ export function App() {
               onWheel={(event) => {
                 if (event.shiftKey && event.deltaY !== 0) {
                   event.currentTarget.scrollLeft += event.deltaY;
+                }
+              }}
+              onPointerDown={(event) => {
+                if (event.pointerType === "touch") {
+                  mathFieldInstance.current?.focus();
                 }
               }}
             >
