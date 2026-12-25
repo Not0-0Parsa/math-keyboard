@@ -210,10 +210,15 @@ export function App() {
   const mathFieldRef = useRef<HTMLDivElement>(null);
   const mathFieldInstance = useRef<any>(null);
   const syncingLatexPreview = useRef(false);
+  const cursorRepeatTimeout = useRef<number | null>(null);
+  const cursorRepeatInterval = useRef<number | null>(null);
   const [latexOutput, setLatexOutput] = useState("");
   const [copied, setCopied] = useState(false);
   const [activeCategory, setActiveCategory] = useState(0);
-  const [isAndroid] = useState(() => /Android/i.test(navigator.userAgent));
+  const [isMobile] = useState(() =>
+    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.maxTouchPoints > 0 && window.matchMedia("(max-width: 768px)").matches)
+  );
   const [mqLoaded, setMqLoaded] = useState(false);
   const [mqError, setMqError] = useState(false);
   const [latexError, setLatexError] = useState<string | null>(null);
@@ -364,6 +369,29 @@ export function App() {
     mathFieldInstance.current.keystroke(direction);
     mathFieldInstance.current.focus();
   }, []);
+
+  const stopCursorRepeat = useCallback(() => {
+    if (cursorRepeatTimeout.current !== null) {
+      window.clearTimeout(cursorRepeatTimeout.current);
+      cursorRepeatTimeout.current = null;
+    }
+    if (cursorRepeatInterval.current !== null) {
+      window.clearInterval(cursorRepeatInterval.current);
+      cursorRepeatInterval.current = null;
+    }
+  }, []);
+
+  const startCursorRepeat = useCallback((direction: "Left" | "Right") => {
+    stopCursorRepeat();
+    handleMoveCursor(direction);
+    cursorRepeatTimeout.current = window.setTimeout(() => {
+      cursorRepeatInterval.current = window.setInterval(() => {
+        handleMoveCursor(direction);
+      }, 45);
+    }, 300);
+  }, [handleMoveCursor, stopCursorRepeat]);
+
+  useEffect(() => stopCursorRepeat, [stopCursorRepeat]);
 
   const handleLatexChange = useCallback((value: string) => {
     setLatexOutput(value);
@@ -639,7 +667,7 @@ export function App() {
             <textarea
               value={latexOutput}
               onChange={(event) => handleLatexChange(event.target.value)}
-              rows={isAndroid ? 2 : 3}
+              rows={isMobile ? 2 : 3}
               autoComplete="off"
               autoCapitalize="none"
               autoCorrect="off"
@@ -695,7 +723,7 @@ export function App() {
 
         {/* Category Tabs */}
         <div className="flex w-full items-center gap-1.5">
-          <div className={`flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-1 scrollbar-hide ${isAndroid ? "justify-start" : "justify-center"}`}>
+          <div className={`flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-1 scrollbar-hide ${isMobile ? "justify-start" : "justify-center"}`}>
             {categories.map((cat, i) => (
               <button
                 key={cat.title}
@@ -707,17 +735,27 @@ export function App() {
                 }`}
               >
                 <span className="text-base sm:text-lg">{cat.icon}</span>
-                {!isAndroid && <span>{cat.title}</span>}
+                {!isMobile && <span>{cat.title}</span>}
               </button>
             ))}
           </div>
 
-          {isAndroid && (
+          {isMobile && (
             <div className="flex shrink-0 items-center gap-1 pb-1">
               <button
                 type="button"
                 aria-label="Move cursor left"
-                onClick={() => handleMoveCursor("Left")}
+                onPointerDown={(event) => {
+                  event.preventDefault();
+                  startCursorRepeat("Left");
+                }}
+                onPointerUp={stopCursorRepeat}
+                onPointerCancel={stopCursorRepeat}
+                onPointerLeave={stopCursorRepeat}
+                onContextMenu={(event) => event.preventDefault()}
+                onClick={(event) => {
+                  if (event.detail === 0) handleMoveCursor("Left");
+                }}
                 className="grid h-10 w-10 place-items-center rounded-xl border border-slate-700/40 bg-[#16162e]/80 text-slate-300 active:scale-95"
               >
                 <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
@@ -727,7 +765,17 @@ export function App() {
               <button
                 type="button"
                 aria-label="Move cursor right"
-                onClick={() => handleMoveCursor("Right")}
+                onPointerDown={(event) => {
+                  event.preventDefault();
+                  startCursorRepeat("Right");
+                }}
+                onPointerUp={stopCursorRepeat}
+                onPointerCancel={stopCursorRepeat}
+                onPointerLeave={stopCursorRepeat}
+                onContextMenu={(event) => event.preventDefault()}
+                onClick={(event) => {
+                  if (event.detail === 0) handleMoveCursor("Right");
+                }}
                 className="grid h-10 w-10 place-items-center rounded-xl border border-slate-700/40 bg-[#16162e]/80 text-slate-300 active:scale-95"
               >
                 <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
@@ -839,8 +887,8 @@ export function App() {
         </div>
 
         {/* Footer */}
-        <div className="pt-4 pb-2 text-center">
-          <p className="text-[13px] text-slate-500/60">
+        <div className="fixed bottom-0 left-1/2 z-50 -translate-x-1/2 pb-2 pt-4 text-center">
+          <p className="whitespace-nowrap text-[13px] text-slate-500/60">
             Powered by MathQuill · Developer: Parsa
           </p>
         </div>
